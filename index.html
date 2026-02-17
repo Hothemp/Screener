@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a12">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Richie Analytics</title>
+<link rel="manifest" href="manifest.json">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0a0a12;--bg2:#12121e;--bg3:#1a1a2e;--border:rgba(255,255,255,0.06);--text:#e8e8f0;--text2:#8888aa;--cyan:#06b6d4;--purple:#8b5cf6;--green:#10b981;--red:#ef4444;--orange:#f59e0b;--pink:#ec4899;--blue:#3b82f6}
+html,body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+.header{position:sticky;top:0;z-index:100;background:rgba(10,10,18,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--purple),var(--cyan));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:white}
+.logo-text{font-size:1.1em;font-weight:700;background:linear-gradient(135deg,var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.status-group{display:flex;align-items:center;gap:12px}
+.live-dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+.live-label{font-size:0.72em;color:var(--green);font-weight:600}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,0.4)}50%{opacity:0.6;box-shadow:0 0 0 6px rgba(16,185,129,0)}}
+
+.update-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;justify-content:space-between;font-size:0.72em;font-family:'JetBrains Mono',monospace;color:var(--text2)}
+.update-bar .scan-count{color:var(--cyan)}
+.refresh-timer{color:var(--text2)}
+
+/* Content */
+.content{padding:12px 16px 90px;max-width:640px;margin:0 auto}
+.page{display:none}.page.active{display:block}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;animation:slideUp 0.35s ease forwards;opacity:0}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.card-title{font-size:0.72em;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.stagger>*:nth-child(1){animation-delay:.05s}
+.stagger>*:nth-child(2){animation-delay:.1s}
+.stagger>*:nth-child(3){animation-delay:.15s}
+.stagger>*:nth-child(4){animation-delay:.2s}
+.stagger>*:nth-child(5){animation-delay:.25s}
+.stagger>*:nth-child(6){animation-delay:.3s}
+.stagger>*:nth-child(7){animation-delay:.35s}
+.stagger>*:nth-child(8){animation-delay:.4s}
+.stagger>*:nth-child(9){animation-delay:.45s}
+.stagger>*:nth-child(10){animation-delay:.5s}
+
+/* Regime */
+.regime-card{border-color:rgba(239,68,68,0.2)}
+.regime-card.bullish{border-color:rgba(16,185,129,0.2)}
+.regime-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.badge{padding:5px 12px;border-radius:20px;font-size:0.78em;font-weight:700;white-space:nowrap}
+.badge.red{background:rgba(239,68,68,0.12);color:var(--red)}.badge.green{background:rgba(16,185,129,0.12);color:var(--green)}.badge.orange{background:rgba(245,158,11,0.12);color:var(--orange)}.badge.purple{background:rgba(139,92,246,0.12);color:var(--purple)}.badge.cyan{background:rgba(6,182,212,0.12);color:var(--cyan)}
+.narrative{font-size:0.88em;line-height:1.5;margin-top:6px}
+
+/* Gauge */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:8px 0}
+
+/* Price Grid */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pitem{padding:14px;background:var(--bg3);border-radius:10px;border:1px solid var(--border);cursor:pointer;transition:all .2s}
+.pitem:active{transform:scale(0.97)}
+.pticker{font-size:0.72em;font-weight:600;color:var(--text2);display:flex;align-items:center;gap:6px}
+.pticker .dot{width:6px;height:6px;border-radius:50%}
+.pprice{font-size:1.2em;font-weight:700;margin:4px 0 2px;font-family:'JetBrains Mono',monospace}
+.pchange{font-size:0.78em;font-weight:600}.pchange.up{color:var(--green)}.pchange.down{color:var(--red)}
+.pbias{font-size:0.65em;margin-top:4px;padding:2px 8px;border-radius:4px;display:inline-block}
+.pbias.bull{background:rgba(16,185,129,0.12);color:var(--green)}.pbias.bear{background:rgba(239,68,68,0.12);color:var(--red)}.pbias.neut{background:rgba(136,136,170,0.12);color:var(--text2)}
+.spark{display:flex;align-items:flex-end;gap:1px;height:22px;margin-top:6px}
+.spark i{width:3px;border-radius:1px;min-height:2px;display:block}
+
+/* Scenarios */
+.scen{padding:14px;border-radius:10px;margin-bottom:8px;border-left:3px solid;background:var(--bg3)}
+.scen.bull{border-color:var(--green)}.scen.base{border-color:var(--orange)}.scen.bear{border-color:var(--red)}
+.scen-head{display:flex;justify-content:space-between;align-items:center}
+.scen-name{font-weight:600;font-size:0.92em}
+.scen-prob{font-size:1.1em;font-weight:800;font-family:'JetBrains Mono',monospace}
+.scen-prob.g{color:var(--green)}.scen-prob.o{color:var(--orange)}.scen-prob.r{color:var(--red)}
+.scen-det{font-size:0.82em;color:var(--text2);margin-top:4px;line-height:1.4}
+.scen-bar{height:4px;border-radius:2px;margin-top:8px;background:rgba(255,255,255,0.06);overflow:hidden}
+.scen-bar-fill{height:100%;border-radius:2px;transition:width 1.2s ease}
+.scen-triggers{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.scen-trigger{font-size:0.7em;padding:2px 8px;border-radius:4px;background:rgba(255,255,255,0.04);color:var(--text2)}
+
+/* Briefing */
+.brief{padding:10px 14px;background:var(--bg3);border-radius:8px;margin-bottom:6px;font-size:0.88em;line-height:1.4;border-left:2px solid}
+.brief.urg{border-color:var(--red)}.brief.imp{border-color:var(--orange)}.brief.ctx{border-color:var(--green)}
+.brief-meta{font-size:0.72em;color:var(--text2);margin-top:4px;font-family:'JetBrains Mono',monospace}
+.section-label{font-size:0.75em;font-weight:700;margin-bottom:8px;padding:4px 10px;border-radius:6px;display:inline-block}
+.section-label.urg{background:rgba(239,68,68,0.12);color:var(--red)}
+.section-label.imp{background:rgba(245,158,11,0.12);color:var(--orange)}
+.section-label.ctx{background:rgba(16,185,129,0.12);color:var(--green)}
+
+/* Asset Detail */
+.alevels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.lbox{padding:10px;border-radius:8px;background:var(--bg3);text-align:center}
+.lbox-label{font-size:0.68em;color:var(--text2);text-transform:uppercase;letter-spacing:1px}
+.lbox-val{font-size:0.88em;font-weight:600;margin-top:4px;font-family:'JetBrains Mono',monospace}
+.lbox-val.g{color:var(--green)}.lbox-val.r{color:var(--red)}
+.athesis{font-size:0.85em;line-height:1.5;margin-top:10px;padding:10px 14px;background:var(--bg3);border-radius:8px;border-left:2px solid var(--purple)}
+.awatch{padding:8px 12px;margin-top:8px;background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.15);border-radius:8px;font-size:0.82em;display:flex;align-items:center;gap:8px}
+
+/* Watchpoint */
+.wp{padding:10px 14px;background:var(--bg3);border-radius:8px;margin-bottom:6px;font-size:0.88em;line-height:1.4;display:flex;align-items:flex-start;gap:10px}
+.wp-icon{font-size:1.1em;flex-shrink:0}
+
+/* Command Buttons */
+.cmd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmd-btn{padding:14px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);cursor:pointer;transition:all .2s;text-align:center;-webkit-user-select:none}
+.cmd-btn:active{transform:scale(0.96);background:rgba(139,92,246,0.1)}
+.cmd-btn .cmd-icon{font-size:1.6em;margin-bottom:4px}
+.cmd-btn .cmd-name{font-size:0.82em;font-weight:600;color:var(--text)}
+.cmd-btn .cmd-desc{font-size:0.68em;color:var(--text2);margin-top:2px}
+.cmd-btn.active-scan{border-color:var(--cyan);animation:borderPulse 2s infinite}
+@keyframes borderPulse{0%,100%{border-color:rgba(6,182,212,0.3)}50%{border-color:rgba(6,182,212,0.8)}}
+.cmd-btn.full{grid-column:1/-1}
+
+/* Status Toast */
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-100px);background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 20px;font-size:0.85em;z-index:200;transition:transform .3s ease;box-shadow:0 8px 32px rgba(0,0,0,0.4)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(16,185,129,0.3);color:var(--green)}
+.toast.info{border-color:rgba(6,182,212,0.3);color:var(--cyan)}
+
+/* Pie */
+.pie-wrap{display:flex;align-items:center;justify-content:center;gap:20px;padding:10px 0}
+.pie{width:110px;height:110px;border-radius:50%}
+.pie-legend{font-size:0.82em}
+.pie-leg-item{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pie-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* Bottom Nav */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,18,0.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 0 max(6px,env(safe-area-inset-bottom));z-index:100}
+.bnav-item{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 10px;color:var(--text2);font-size:0.62em;font-weight:500;cursor:pointer;transition:color .2s}
+.bnav-item.active{color:var(--purple)}
+.bnav-icon{font-size:1.7em}
+
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">R</div>
+    <div class="logo-text">Richie Analytics</div>
+  </div>
+  <div class="status-group">
+    <div class="live-dot" id="liveDot"></div>
+    <span class="live-label" id="liveLabel">LIVE</span>
+  </div>
+</div>
+
+<div class="update-bar">
+  <span id="lastUpdate">Loading...</span>
+  <span class="scan-count" id="scanCount"></span>
+  <span class="refresh-timer" id="refreshTimer"></span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="content">
+  <div class="page active" id="pg-overview"></div>
+  <div class="page" id="pg-radar"></div>
+  <div class="page" id="pg-interpret"></div>
+  <div class="page" id="pg-assets"></div>
+  <div class="page" id="pg-cmd"></div>
+</div>
+
+<div class="bnav">
+  <div class="bnav-item active" onclick="go('overview')"><span class="bnav-icon">📊</span>Overview</div>
+  <div class="bnav-item" onclick="go('radar')"><span class="bnav-icon">📡</span>Radar</div>
+  <div class="bnav-item" onclick="go('interpret')"><span class="bnav-icon">🔮</span>Interpret</div>
+  <div class="bnav-item" onclick="go('assets')"><span class="bnav-icon">💎</span>Assets</div>
+  <div class="bnav-item" onclick="go('cmd')"><span class="bnav-icon">⚡</span>Commands</div>
+</div>
+
+<script>
+// === EMBEDDED DATA (fallback when no server) ===
+const EMBEDDED_DATA = {"lastUpdate":"2026-02-17T16:15:00Z","scanCount":2,"regime":"risk-off","confidence":75,"fearGreed":12,"fearGreedLabel":"Extreme Fear","narrative":"Институциональный исход из крипто → safe haven rally в металлах. BTC -45% от ATH, ETH -60%. Золото $4,950 (+68% за год, ATH $5,595 в январе), серебро $75 (+133% за год). TAO — единственный крипто-актив с momentum. FOMC minutes в среду — ключевой катализатор для всех классов.","overallBias":"bearish","assets":[{"ticker":"BTC","name":"Bitcoin","price":68880,"change":-1.5,"bias":"bearish","color":"#f7931a","support":[65000,61000],"resistance":[72000,78000],"watch":"ETF flows — 14 фев первый net inflow +$15M","thesis":"Институциональный исход через ETF, но 14 фев первый разворот. Ключевой вопрос: устойчивый ли.","history":[95000,90000,85000,78000,75000,70000,65000,61000,65000,68000,70000,68500,68880]},{"ticker":"ETH","name":"Ethereum","price":1975,"change":-1.68,"bias":"bearish","color":"#627eea","support":[1800,1650],"resistance":[2200,2500],"watch":"$543M whale deposit to Binance + 52w low proximity","thesis":"Торгуется вблизи 52-week low ($1,388). Whale $543M deposit — риск. Upgrades Glamsterdam/Hegota — надежда.","history":[4000,3500,3000,2800,2500,2300,2100,1900,1950,2000,1950,1980,1975]},{"ticker":"SOL","name":"Solana","price":83.5,"change":-0.75,"bias":"neutral_to_bullish","color":"#9945ff","support":[75,65],"resistance":[100,135],"watch":"Firedancer timeline + ETF >$1B","thesis":"Сильный фундаментал: Firedancer, Alpenglow, RWA $1.66B. Но просадка -60% от ATH вместе с рынком.","history":[160,140,120,105,95,90,85,82,80,83,86,84,83.5]},{"ticker":"TAO","name":"Bittensor","price":190.56,"change":5.8,"bias":"bullish","color":"#00d4aa","support":[170,150],"resistance":[200,220],"watch":"Upbit listing (16 фев) + Grayscale ETF filing","thesis":"Единственный актив с momentum: +18.7% за неделю. AI narrative + Upbit + Grayscale ETF = тройной катализатор.","history":[350,300,250,200,180,165,155,160,170,175,185,188,190.56]},{"ticker":"HYPE","name":"Hyperliquid","price":29.5,"change":-3.9,"bias":"neutral","color":"#4ade80","support":[25,20],"resistance":[35,45],"watch":"March 6 unlock ($289M) — key risk event","thesis":"Revenue +200%, но -50% от ATH ($59.30). Unlock 6 марта = давление. HyperEVM Q1 = катализатор.","history":[59,52,45,40,35,33,30,28,30,31,30,29,29.5]},{"ticker":"DOGE","name":"Dogecoin","price":0.1023,"change":-11.83,"bias":"bearish","color":"#c2a633","support":[0.09,0.07],"resistance":[0.12,0.15],"watch":"X Money beta — единственный потенциальный катализатор","thesis":"Глубокая просадка -70% от пиков. ETF (TDOG) запущен, но не помог. X Money интеграция — последняя надежда.","history":[0.35,0.3,0.25,0.2,0.18,0.15,0.13,0.11,0.1,0.11,0.12,0.11,0.1023]},{"ticker":"PEPE","name":"Pepe","price":4e-06,"change":-5.0,"bias":"neutral","color":"#4caf50","support":[3.3e-06,3e-06],"resistance":[4.8e-06,7.2e-06],"watch":"Консолидация у $0.000004, volume снижается","thesis":"Откат 60% от yearly low, консолидация. Whale accumulation замедлилась. Ждать подтверждения.","history":[1.2e-05,1e-05,8e-06,6e-06,5e-06,4.5e-06,4e-06,3.5e-06,3.3e-06,3.8e-06,4.2e-06,4.1e-06,4e-06]},{"ticker":"XAU","name":"Gold","price":4950,"change":-1.85,"bias":"bullish","color":"#FFD700","support":[4700,4400],"resistance":[5100,5595],"watch":"FOMC minutes Wed + Rising Wedge pattern","thesis":"ATH $5,595 в январе, откат до $4,400, отскок к $5K. UBS таргет $6,200. Safe haven на фоне крипто-распродажи. Rising Wedge = risk коррекции.","history":[2900,3200,3500,3800,4100,4500,5000,5400,5595,4800,4400,4700,4950]},{"ticker":"XAG","name":"Silver","price":75,"change":-2.33,"bias":"bullish","color":"#C0C0C0","support":[70,65],"resistance":[85,100],"watch":"Gold/Silver ratio + FOMC minutes","thesis":"ATH $121.67 в январе, обвал -38%, отскок к $75. +133% за год. Волатильность экстремальная — китайские трейдеры (по Bessent). Следим за FOMC.","history":[32,38,45,55,65,80,100,121,95,68,60,70,75]}],"scenarios":[{"name":"Разворот: ETF flows подтвердят","prob":20,"type":"bull","detail":"ETF inflows устойчивые + Fed dovish → $78-85K BTC","targets":"$78K-$85K","triggers":["ETF net inflows 3+ дня подряд","Fed dovish signal","BTC hold $65K"],"invalidation":"BTC ниже $61K"},{"name":"Боковик с постепенным восстановлением","prob":50,"type":"base","detail":"Range $62-72K, ETF flows нейтральные, рынок ищет дно","targets":"$62K-$72K","triggers":["Mixed ETF flows","Fed hold","Отсутствие новых шоков"],"invalidation":null},{"name":"Продолжение распродажи","prob":30,"type":"bear","detail":"ETF outflows возобновляются + macro shock → $52-58K","targets":"$52K-$58K","triggers":["ETF exodus возобновляется","Fed hawkish","Новый чёрный лебедь"],"invalidation":"ETF net inflows >$200M/week"}],"briefing":{"urgent":[{"text":"BTC -45% от ATH ($126K→$69K), тестирует февральские лои","impact":8,"source":"CoinDesk/CNBC","asset":"BTC"},{"text":"DOGE обвал -11.8% за 24ч, цена $0.10 — минимум 2024","impact":7,"source":"CoinMarketCap","asset":"DOGE"},{"text":"ETH вблизи 52-week low ($1,975), whale $543M на Binance","impact":7,"source":"Whale Alert","asset":"ETH"}],"important":[{"text":"TAO +5.8% на Upbit listing + Grayscale ETF filing","impact":7,"asset":"TAO"},{"text":"ETF первый net inflow +$15M за 14 фев (потенциальный разворот?)","impact":7,"asset":"BTC"},{"text":"XAU $4,950 — откат от ATH $5,595, UBS таргет $6,200","impact":7,"asset":"XAU"},{"text":"XAG $75 — +133% за год, экстремальная волатильность","impact":6,"asset":"XAG"},{"text":"SOL: Firedancer + Alpenglow upgrades 2026, RWA ATH $1.66B","impact":6,"asset":"SOL"}],"context":[{"text":"Fed: ставка 3.5-3.75% hold, 1-2 снижения возможны mid-2026","asset":"MACRO"},{"text":"Gold/Silver ratio: safe haven rally на фоне крипто-распродажи","asset":"XAU"},{"text":"HYPE: HyperEVM Q1, unlock $289M 6 марта","asset":"HYPE"},{"text":"PEPE консолидация у $0.000004, volume снижается","asset":"PEPE"}]},"watchpoints":[{"icon":"🎯","text":"ETF daily flows — 14 фев +$15M, подтвердится ли разворот?","priority":"high"},{"icon":"🏛️","text":"FOMC следующее заседание — ключевое для sentiment","priority":"high"},{"icon":"🐋","text":"ETH whale $543M deposit — продаст или OTC?","priority":"high"},{"icon":"🔓","text":"HYPE unlock $289M 6 марта — supply shock risk","priority":"medium"},{"icon":"🚀","text":"TAO $200 breakout — подтвердит AI-narrative","priority":"medium"},{"icon":"🥇","text":"XAU Rising Wedge — пробой $5,100 или откат к $4,400?","priority":"medium"},{"icon":"🪙","text":"XAG волатильность — FOMC minutes Wed определят направление","priority":"medium"}],"serverStatus":"running","radarStatus":"idle","nextScan":null,"scanHistory":[{"id":"radar-2026-02-17-001","time":"2026-02-17T15:36:16Z","items":18,"urgentFlag":true},{"id":"radar-2026-02-17-002","time":"2026-02-17T16:15:00Z","items":16,"urgentFlag":true}]};
+
+let D = null;
+let currentPage = 'overview';
+let refreshInterval = null;
+let nextRefresh = 60;
+let liveMode = false;
+let lastLiveUpdate = null;
+
+// === COINGECKO IDS MAP ===
+const CG_IDS = {
+  BTC: 'bitcoin', ETH: 'ethereum', SOL: 'solana',
+  TAO: 'bittensor', HYPE: 'hyperliquid', DOGE: 'dogecoin', PEPE: 'pepe'
+};
+const METALS = ['XAU','XAG']; // handled separately
+
+// === CORS PROXY ===
+const PROXIES = [
+  url => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+  url => 'https://corsproxy.io/?' + encodeURIComponent(url),
+];
+
+async function proxyFetch(url) {
+  // Try direct first
+  try {
+    const r = await fetch(url);
+    if (r.ok) return r;
+  } catch(e) {}
+  // Try proxies
+  for (const proxy of PROXIES) {
+    try {
+      const r = await fetch(proxy(url));
+      if (r.ok) return r;
+    } catch(e) {}
+  }
+  return null;
+}
+
+// === LIVE DATA FETCHING ===
+async function fetchLiveCrypto() {
+  const ids = Object.values(CG_IDS).join(',');
+  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`;
+  const r = await proxyFetch(url);
+  if (!r) return null;
+  return await r.json();
+}
+
+async function fetchFearGreed() {
+  const url = 'https://api.alternative.me/fng/?limit=1&format=json';
+  const r = await proxyFetch(url);
+  if (!r) return null;
+  return await r.json();
+}
+
+async function fetchGoldSilver() {
+  try {
+    const r = await proxyFetch('https://freegoldapi.com/data/latest.json');
+    if (r) return await r.json();
+  } catch(e) {}
+  return null;
+}
+
+function mergeLiveData(cgData, fngData, metalData) {
+  if (!D) return;
+  const now = new Date().toISOString();
+  D.lastUpdate = now;
+  lastLiveUpdate = now;
+
+  if (cgData) {
+    for (const a of D.assets) {
+      const cgId = CG_IDS[a.ticker];
+      if (cgId && cgData[cgId]) {
+        const live = cgData[cgId];
+        const oldPrice = a.price;
+        a.price = live.usd;
+        if (live.usd_24h_change != null) a.change = parseFloat(live.usd_24h_change.toFixed(2));
+        // Push to history for sparkline
+        if (a.history && a.history.length >= 13) a.history.shift();
+        if (a.history) a.history.push(a.price);
+      }
+    }
+    liveMode = true;
+  }
+
+  if (fngData && fngData.data && fngData.data[0]) {
+    const fg = fngData.data[0];
+    D.fearGreed = parseInt(fg.value);
+    D.fearGreedLabel = fg.value_classification;
+  }
+
+  if (metalData && Array.isArray(metalData) && metalData.length > 0) {
+    // FreeGoldAPI returns gold price
+    const goldAsset = D.assets.find(a => a.ticker === 'XAU');
+    if (goldAsset && metalData[0].price) {
+      const oldP = goldAsset.price;
+      goldAsset.price = metalData[0].price;
+      if (oldP > 0) goldAsset.change = parseFloat(((metalData[0].price - oldP) / oldP * 100).toFixed(2));
+      if (goldAsset.history && goldAsset.history.length >= 13) goldAsset.history.shift();
+      if (goldAsset.history) goldAsset.history.push(goldAsset.price);
+    }
+  }
+}
+
+// === DATA LOADING ===
+async function loadData() {
+  // Start with embedded data
+  if (!D) {
+    try {
+      const r = await fetch('dashboard-data.json?' + Date.now());
+      if (r.ok) D = await r.json();
+    } catch(e) {}
+    if (!D) D = JSON.parse(JSON.stringify(EMBEDDED_DATA));
+  }
+
+  // Fetch live data in parallel
+  try {
+    const [cgData, fngData, metalData] = await Promise.allSettled([
+      fetchLiveCrypto(),
+      fetchFearGreed(),
+      fetchGoldSilver()
+    ]);
+
+    mergeLiveData(
+      cgData.status==='fulfilled' ? cgData.value : null,
+      fngData.status==='fulfilled' ? fngData.value : null,
+      metalData.status==='fulfilled' ? metalData.value : null
+    );
+  } catch(e) {
+    console.log('Live fetch error:', e);
+  }
+
+  renderCurrentPage();
+  updateBar();
+  return true;
+}
+
+function updateBar() {
+  if (!D) return;
+  const d = new Date(D.lastUpdate);
+  document.getElementById('lastUpdate').textContent = 'Updated: ' + d.toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  document.getElementById('scanCount').textContent = liveMode ? '🟢 LIVE' : 'Scans: ' + (D.scanCount || 1);
+  const dot = document.getElementById('liveDot');
+  const label = document.getElementById('liveLabel');
+  if (liveMode) {
+    dot.style.background = 'var(--green)';
+    label.textContent = 'LIVE';
+    label.style.color = 'var(--green)';
+  } else {
+    dot.style.background = 'var(--orange)';
+    label.textContent = 'CACHED';
+    label.style.color = 'var(--orange)';
+  }
+}
+
+// === NAVIGATION ===
+function go(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('pg-' + page).classList.add('active');
+  document.querySelectorAll('.bnav-item').forEach((el,i) => {
+    el.classList.toggle('active', ['overview','radar','interpret','assets','cmd'][i] === page);
+  });
+  renderCurrentPage();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function renderCurrentPage() {
+  if (!D) return;
+  const el = document.getElementById('pg-' + currentPage);
+  switch(currentPage) {
+    case 'overview': el.innerHTML = renderOverview(); break;
+    case 'radar': el.innerHTML = renderRadar(); break;
+    case 'interpret': el.innerHTML = renderInterpret(); break;
+    case 'assets': el.innerHTML = renderAssets(); break;
+    case 'cmd': el.innerHTML = renderCmd(); break;
+  }
+}
+
+// === HELPERS ===
+function fmtP(p) {
+  if (p >= 1000) return '$' + p.toLocaleString('en-US');
+  if (p >= 1) return '$' + p.toFixed(2);
+  if (p >= 0.001) return '$' + p.toFixed(4);
+  return '$' + p.toFixed(8);
+}
+function fmtLvl(v) {
+  if (v >= 1000) return '$' + v.toLocaleString('en-US');
+  if (v >= 1) return '$' + v.toFixed(0);
+  return '$' + v;
+}
+
+function biasC(b) { return b.includes('bull') ? 'bull' : b.includes('bear') ? 'bear' : 'neut'; }
+function biasL(b) {
+  if (b==='bullish') return 'BULLISH';
+  if (b==='cautiously_bullish'||b==='cautious_bullish') return 'CAUTIOUS BULL';
+  if (b==='neutral_to_bullish') return 'NEUTRAL→BULL';
+  if (b==='bearish') return 'BEARISH';
+  return 'NEUTRAL';
+}
+
+function mkSpark(hist, color) {
+  if (!hist||!hist.length) return '';
+  const mx=Math.max(...hist), mn=Math.min(...hist), rng=mx-mn||1;
+  return '<div class="spark">' + hist.map((v,i) => {
+    const h = ((v-mn)/rng)*18+4;
+    const op = 0.3+(i/hist.length)*0.7;
+    return `<i style="height:${h}px;background:${color};opacity:${op}"></i>`;
+  }).join('') + '</div>';
+}
+
+function gauge(val) {
+  const col = val<25?'#ef4444':val<50?'#f59e0b':val<75?'#10b981':'#06b6d4';
+  const ang = (val/100)*180;
+  return `<div class="gauge-wrap">
+    <svg viewBox="0 0 200 110" width="180" height="100">
+      <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round"
+        stroke-dasharray="${ang*2.79} 999" style="transition:stroke-dasharray 1.2s ease"/>
+      <text x="100" y="85" text-anchor="middle" fill="${col}" font-size="34" font-weight="800" font-family="JetBrains Mono">${val}</text>
+      <text x="100" y="104" text-anchor="middle" fill="#8888aa" font-size="11" font-family="Inter">${D.fearGreedLabel}</text>
+    </svg>
+  </div>`;
+}
+
+// === RENDERERS ===
+function renderOverview() {
+  const regimeColor = D.regime==='risk-off'?'red':D.regime==='risk-on'?'green':'orange';
+  return `<div class="stagger">
+    <div class="card regime-card ${D.regime==='risk-on'?'bullish':''}">
+      <div class="card-title">Market Regime</div>
+      <div class="regime-row">
+        <span class="badge ${regimeColor}">${D.regime.toUpperCase()}</span>
+        <span class="badge purple">${(D.overallBias||'').toUpperCase()}</span>
+        <span style="font-size:0.78em;color:var(--text2)">Confidence: ${D.confidence}%</span>
+      </div>
+      <div class="narrative">${D.narrative}</div>
+    </div>
+    <div class="card"><div class="card-title">Fear & Greed Index</div>${gauge(D.fearGreed)}</div>
+    <div class="card"><div class="card-title">Watchlist</div>
+      <div class="pgrid">${D.assets.map(a => `
+        <div class="pitem" onclick="go('assets')">
+          <div class="pticker"><span class="dot" style="background:${a.color}"></span>${a.ticker}</div>
+          <div class="pprice">${fmtP(a.price)}</div>
+          <div class="pchange ${a.change>=0?'up':'down'}">${a.change>=0?'+':''}${a.change.toFixed(1)}%</div>
+          ${mkSpark(a.history,a.color)}
+          <span class="pbias ${biasC(a.bias)}">${biasL(a.bias)}</span>
+        </div>`).join('')}</div>
+    </div>
+    <div class="card"><div class="card-title">Scenarios</div>
+      ${D.scenarios.map(s => `<div class="scen ${s.type}">
+        <div class="scen-head"><span class="scen-name">${s.type==='bull'?'🟢':s.type==='base'?'🟡':'🔴'} ${s.name}</span>
+        <span class="scen-prob ${s.type==='bull'?'g':s.type==='base'?'o':'r'}">${s.prob}%</span></div>
+        <div class="scen-bar"><div class="scen-bar-fill" style="width:${s.prob}%;background:${s.type==='bull'?'var(--green)':s.type==='base'?'var(--orange)':'var(--red)'}"></div></div>
+      </div>`).join('')}
+    </div>
+    <div class="card"><div class="card-title">🔍 Watchpoints</div>
+      ${D.watchpoints.map(w=>`<div class="wp"><span class="wp-icon">${w.icon}</span><span>${w.text}</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderRadar() {
+  const b = D.briefing;
+  return `<div class="stagger">
+    <div class="card">
+      <div class="card-title">📡 Radar Briefing</div>
+      <div class="section-label urg">🔴 СРОЧНО</div>
+      ${b.urgent.map(u=>`<div class="brief urg">${u.text}<div class="brief-meta">Impact: ${u.impact}/10 · ${u.source||u.asset}</div></div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="section-label imp">🟡 ВАЖНО</div>
+      ${b.important.map(u=>`<div class="brief imp">${u.text}<div class="brief-meta">Impact: ${u.impact}/10 · ${u.asset}</div></div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="section-label ctx">🟢 КОНТЕКСТ</div>
+      ${b.context.map(u=>`<div class="brief ctx">${u.text}</div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-title">📜 Scan History</div>
+      ${(D.scanHistory||[]).slice(-5).reverse().map(s=>`
+        <div class="brief ${s.urgentFlag?'urg':'ctx'}">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:0.82em">${s.id}</span>
+            ${s.urgentFlag?'<span class="badge red" style="font-size:0.65em">URGENT</span>':''}
+          </div>
+          <div class="brief-meta">${new Date(s.time).toLocaleString('ru-RU',{hour:'2-digit',minute:'2-digit'})} · ${s.items} items</div>
+        </div>
+      `).join('')}
+    </div>
+  </div>`;
+}
+
+function renderInterpret() {
+  const sc = D.scenarios;
+  const bp = sc[0].prob, basep = sc[1].prob;
+  return `<div class="stagger">
+    <div class="card regime-card">
+      <div class="card-title">🔮 Thesis</div>
+      <div class="regime-row">
+        <span class="badge ${D.regime==='risk-off'?'red':'green'}">${D.regime.toUpperCase()}</span>
+        <span class="badge ${D.overallBias==='bearish'?'red':'green'}">${(D.overallBias||'').toUpperCase()}</span>
+      </div>
+      <div class="narrative">${D.narrative}</div>
+    </div>
+    <div class="card"><div class="card-title">Scenario Breakdown</div>
+      ${sc.map(s => `<div class="scen ${s.type}">
+        <div class="scen-head"><span class="scen-name">${s.type==='bull'?'🟢':s.type==='base'?'🟡':'🔴'} ${s.name}</span>
+        <span class="scen-prob ${s.type==='bull'?'g':s.type==='base'?'o':'r'}">${s.prob}%</span></div>
+        <div class="scen-det">${s.detail}</div>
+        <div class="scen-det" style="color:var(--text)">Targets: ${s.targets}</div>
+        ${s.triggers?`<div class="scen-triggers">${s.triggers.map(t=>`<span class="scen-trigger">${t}</span>`).join('')}</div>`:''}
+        ${s.invalidation?`<div class="scen-det" style="color:var(--red);margin-top:4px">✕ Invalidation: ${s.invalidation}</div>`:''}
+        <div class="scen-bar"><div class="scen-bar-fill" style="width:${s.prob}%;background:${s.type==='bull'?'var(--green)':s.type==='base'?'var(--orange)':'var(--red)'}"></div></div>
+      </div>`).join('')}
+      <div class="pie-wrap">
+        <div class="pie" style="background:conic-gradient(var(--green) 0% ${bp}%, var(--orange) ${bp}% ${bp+basep}%, var(--red) ${bp+basep}% 100%)"></div>
+        <div class="pie-legend">${sc.map(s=>`<div class="pie-leg-item"><span class="pie-dot" style="background:${s.type==='bull'?'var(--green)':s.type==='base'?'var(--orange)':'var(--red)'}"></span>${s.name} — ${s.prob}%</div>`).join('')}</div>
+      </div>
+    </div>
+    <div class="card"><div class="card-title">🔍 Watchpoints</div>
+      ${D.watchpoints.map(w=>`<div class="wp"><span class="wp-icon">${w.icon}</span><span>${w.text}</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderAssets() {
+  return `<div class="stagger">${D.assets.map(a => `
+    <div class="card">
+      <div class="card-title">
+        <span class="dot" style="width:10px;height:10px;border-radius:50%;background:${a.color};display:inline-block"></span>
+        ${a.ticker} — ${a.name}
+        <span class="pbias ${biasC(a.bias)}" style="margin-left:auto">${biasL(a.bias)}</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="pprice" style="font-size:1.4em">${fmtP(a.price)}</div>
+          <div class="pchange ${a.change>=0?'up':'down'}">${a.change>=0?'+':''}${a.change.toFixed(1)}%</div>
+        </div>
+        ${mkSpark(a.history,a.color)}
+      </div>
+      <div class="alevels">
+        <div class="lbox"><div class="lbox-label">Support</div><div class="lbox-val g">${a.support.map(fmtLvl).join(' / ')}</div></div>
+        <div class="lbox"><div class="lbox-label">Resistance</div><div class="lbox-val r">${a.resistance.map(fmtLvl).join(' / ')}</div></div>
+      </div>
+      <div class="awatch">👁️ <span>${a.watch}</span></div>
+      <div class="athesis">${a.thesis}</div>
+    </div>
+  `).join('')}</div>`;
+}
+
+function renderCmd() {
+  const isAuto = D.radarStatus === 'auto';
+  return `<div class="stagger">
+    <div class="card">
+      <div class="card-title">⚡ Commands</div>
+      <div class="cmd-grid">
+        <div class="cmd-btn ${isAuto?'active-scan':''}" onclick="cmdRadarScan()">
+          <div class="cmd-icon">📡</div>
+          <div class="cmd-name">Radar Scan</div>
+          <div class="cmd-desc">Запустить скан рынка</div>
+        </div>
+        <div class="cmd-btn" onclick="cmdAutoToggle()">
+          <div class="cmd-icon">${isAuto?'⏸️':'▶️'}</div>
+          <div class="cmd-name">${isAuto?'Stop Auto':'Start Auto'}</div>
+          <div class="cmd-desc">${isAuto?'Остановить авто-скан':'Авто каждые 15 мин'}</div>
+        </div>
+        <div class="cmd-btn" onclick="cmdInterpret()">
+          <div class="cmd-icon">🔮</div>
+          <div class="cmd-name">Interpret</div>
+          <div class="cmd-desc">Толкование аналитики</div>
+        </div>
+        <div class="cmd-btn" onclick="cmdRndReport()">
+          <div class="cmd-icon">🔬</div>
+          <div class="cmd-name">R&D Report</div>
+          <div class="cmd-desc">Отчёт наблюдателя</div>
+        </div>
+        <div class="cmd-btn" onclick="cmdSchoolReview()">
+          <div class="cmd-icon">🎓</div>
+          <div class="cmd-name">School Review</div>
+          <div class="cmd-desc">Разбор полётов</div>
+        </div>
+        <div class="cmd-btn" onclick="cmdSchoolEvolve()">
+          <div class="cmd-icon">🧬</div>
+          <div class="cmd-name">Evolve Rules</div>
+          <div class="cmd-desc">Эволюция правил</div>
+        </div>
+        <div class="cmd-btn full" onclick="cmdQuickScan()">
+          <div class="cmd-icon">⚡</div>
+          <div class="cmd-name">Quick Scan</div>
+          <div class="cmd-desc">Топ-3 события за 24ч (быстрый)</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 System Status</div>
+      <div class="wp"><span class="wp-icon">🌐</span><span>Mode: <b style="color:${liveMode?'var(--green)':'var(--orange)'}">${liveMode?'LIVE API':'CACHED'}</b></span></div>
+      <div class="wp"><span class="wp-icon">📡</span><span>Auto-refresh: <b style="color:${isAuto?'var(--cyan)':'var(--text2)'}">${isAuto?'ON (60s)':'OFF'}</b></span></div>
+      <div class="wp"><span class="wp-icon">🔄</span><span>Scans: <b>${D.scanCount||0}</b></span></div>
+      <div class="wp"><span class="wp-icon">⏱️</span><span>Refresh: <b style="color:var(--cyan)">60s</b></span></div>
+      <div class="wp"><span class="wp-icon">📊</span><span>Assets: <b>${D.assets.length}</b> (${D.assets.filter(a=>!['XAU','XAG'].includes(a.ticker)).length} crypto + 2 metals)</span></div>
+      <div class="wp"><span class="wp-icon">🔗</span><span>Sources: CoinGecko, Alternative.me, FreeGoldAPI</span></div>
+    </div>
+  </div>`;
+}
+
+// === COMMANDS ===
+async function cmdRadarScan() {
+  showToast('📡 Обновление цен...', 'info');
+  await loadData();
+  showToast('✅ Данные обновлены!', 'success');
+  D.scanCount = (D.scanCount || 0) + 1;
+  const scan = {id:'live-'+Date.now(), time:new Date().toISOString(), items:D.assets.length, urgentFlag:false};
+  if (!D.scanHistory) D.scanHistory = [];
+  D.scanHistory.push(scan);
+  renderCurrentPage();
+  updateBar();
+}
+
+let autoInterval = null;
+function cmdAutoToggle() {
+  if (autoInterval) {
+    clearInterval(autoInterval);
+    autoInterval = null;
+    D.radarStatus = 'idle';
+    showToast('⏸️ Auto-refresh остановлен', 'info');
+  } else {
+    autoInterval = setInterval(() => loadData(), 60000);
+    D.radarStatus = 'auto';
+    showToast('▶️ Auto-refresh каждые 60 сек', 'success');
+  }
+  renderCurrentPage();
+}
+
+function cmdInterpret() { showToast('🔮 Данные на вкладке Interpret', 'info'); go('interpret'); }
+function cmdRndReport() { showToast('🔬 R&D: используй /rnd report в Cowork', 'info'); }
+function cmdSchoolReview() { showToast('🎓 School: используй /school review в Cowork', 'info'); }
+function cmdSchoolEvolve() { showToast('🧬 Evolve: используй /school evolve в Cowork', 'info'); }
+async function cmdQuickScan() {
+  showToast('⚡ Быстрое обновление...', 'info');
+  await loadData();
+  showToast('⚡ Done! Цены обновлены', 'success');
+}
+
+function showToast(text, type) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+// === AUTO-REFRESH ===
+function startRefresh() {
+  nextRefresh = 60;
+  refreshInterval = setInterval(() => {
+    nextRefresh--;
+    const el = document.getElementById('refreshTimer');
+    if (el) el.textContent = nextRefresh + 's';
+    if (nextRefresh <= 0) {
+      loadData();
+      nextRefresh = 60;
+    }
+  }, 1000);
+}
+
+// === INIT ===
+loadData().then(() => startRefresh());
+</script>
+</body>
+</html>
